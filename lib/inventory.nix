@@ -413,6 +413,15 @@ let
               ]) "Physical medium.";
               speed = field (t.enum linkSpeeds) "Only ethernet: the most this interface can do, in Mbit/s (2500 = 2.5G) - with what sits in its cage, not what the link partner negotiates.";
               connector = field (t.enum (attrNames connectorMax)) "Only ethernet: the port - rj45 or an SFP/QSFP cage.";
+              peer =
+                field
+                  (t.object {
+                    host = required (field (t.ref "hosts") "The host at the other end of the cable.");
+                    interface = required (
+                      field (t.fmt re.ifName "an interface name") "That host's interface at the other end of the cable."
+                    );
+                  })
+                  "Only ethernet: what the cable connects to. Both ends name each other. The slower of the two speeds is what the link is expected to negotiate (derived: expectedSpeed).";
               module = field (t.object {
                 kind = required (
                   field (t.enum moduleKinds) "dac/aoc: a fixed cable; sm/mm: a transceiver for singlemode/multimode fibre; copper: an RJ45 transceiver."
@@ -1046,6 +1055,11 @@ let
         pre = if n == null then null else netPrefix n;
         conn = i.connector or null;
         std = if i ? module && i.module ? standard then moduleStandards.${i.module.standard} else null;
+        # The interface at the other end of the cable, when `peer` names one
+        # that exists (a host that does not exist is a structural error).
+        peerI =
+          if i ? peer then ((get i.peer.host).interfaces or { }).${i.peer.interface} or null else null;
+        peerP = if i ? peer then "hosts.${i.peer.host}.interfaces.${i.peer.interface}" else null;
       in
       optional (
         net != null && hs != null && net.site != hs
@@ -1104,6 +1118,7 @@ let
             "speed"
             "connector"
             "module"
+            "peer"
           ]
         )
       )
@@ -1113,6 +1128,24 @@ let
       ++ optional (
         i ? speed && conn != null && i.speed > connectorMax.${conn}
       ) "${p}.speed: ${toString i.speed} is more than ${conn} carries (${toString connectorMax.${conn}})"
+      ++ optional (
+        i ? peer && i.peer.host == x.host && i.peer.interface == x.name
+      ) "${p}.peer: an interface is not its own peer"
+      ++ optional (
+        i ? peer && !(i.peer.host == x.host && i.peer.interface == x.name) && peerI == null
+      ) "${p}.peer: ${i.peer.host} has no interface ${i.peer.interface}"
+      ++ optional (
+        peerI != null && !(i.peer.host == x.host && i.peer.interface == x.name) && !(peerI ? peer)
+      ) "${p}.peer: ${peerP} has no peer back"
+      ++
+        optional
+          (
+            peerI != null
+            && !(i.peer.host == x.host && i.peer.interface == x.name)
+            && peerI ? peer
+            && !(peerI.peer.host == x.host && peerI.peer.interface == x.name)
+          )
+          "${p}.peer: ${peerP}.peer points at hosts.${peerI.peer.host}.interfaces.${peerI.peer.interface}, not back here"
       ++ optional (i ? module && conn == "rj45") "${p}.module: rj45 has no cage"
       ++ optional (i ? module && conn == null) "${p}.module: needs connector"
       ++ optional (
@@ -1819,6 +1852,8 @@ let
             medium = null;
             speed = null;
             connector = null;
+            peer = null;
+            expectedSpeed = null;
             module = null;
             wifiStandard = null;
             linkLocal = null;
@@ -1831,6 +1866,15 @@ let
           // {
             name = n;
             mac = realMac i;
+            # The slower end of the cable decides what the link can do: the
+            # smaller of the two speeds, null when there is no peer or
+            # either end has none.
+            expectedSpeed =
+              let
+                other =
+                  if i ? peer then ((get i.peer.host).interfaces or { }).${i.peer.interface} or null else null;
+              in
+              if i ? speed && other != null && other ? speed then lib.min i.speed other.speed else null;
             vlan = if i ? network then nets.${i.network}.vlan or null else null;
             # The link-local address when it is known: computed for eui64,
             # as given for a fixed one, null for stable-privacy/random.
