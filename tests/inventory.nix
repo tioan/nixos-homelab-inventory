@@ -427,6 +427,21 @@ let
   allOsFamilies = "nixos, macos, ios, ipados, watchos, tvos, android, openwrt, glinet, haos, proxmox, esphome, wled, awtrix, openepaperlink, vendor";
   allKinds = "server, hypervisor, vm, container, router, switch, ap, pdu, ups, kvm, nas, workstation, laptop, phone, tablet, watch, appliance";
 
+  # A cable between the router's lan port and the NAS's eno1, both ends
+  # naming each other; the router end is a 1G copper port, the NAS end 10G.
+  cabled = pipe base [
+    (set [ "hosts" "router" "interfaces" "lan" "medium" ] "ethernet")
+    (set [ "hosts" "router" "interfaces" "lan" "speed" ] 1000)
+    (set [ "hosts" "router" "interfaces" "lan" "connector" ] "rj45")
+    (set [ "hosts" "router" "interfaces" "lan" "peer" ] {
+      host = "nas";
+      interface = "eno1";
+    })
+    (set [ "hosts" "nas" "interfaces" "eno1" "peer" ] {
+      host = "router";
+      interface = "lan";
+    })
+  ];
   cases = [
     # --- valid ---------------------------------------------------------------
     {
@@ -1264,6 +1279,89 @@ let
       name = "module without a connector";
       data = del [ "hosts" "nas" "interfaces" "eno1" "connector" ] base;
       expect = [ "hosts.nas.interfaces.eno1.module: needs connector" ];
+    }
+    # --- cable peers -----------------------------------------------------------
+    {
+      name = "cable between two interfaces: the slower end is the expected speed";
+      data = cabled;
+      expect = [ ];
+      derived = inv: {
+        "router.lan peer" = [
+          inv.hosts.router.interfaces.lan.peer
+          {
+            host = "nas";
+            interface = "eno1";
+          }
+        ];
+        "router.lan expectedSpeed (1G port, 10G port)" = [
+          inv.hosts.router.interfaces.lan.expectedSpeed
+          1000
+        ];
+        "nas.eno1 expectedSpeed (the same link from the other end)" = [
+          inv.hosts.nas.interfaces.eno1.expectedSpeed
+          1000
+        ];
+        "an interface without a peer has none" = [
+          inv.hosts.app.interfaces.ens18.expectedSpeed
+          null
+        ];
+      };
+    }
+    {
+      name = "cable to an end without a speed: no expected speed";
+      data = del [ "hosts" "router" "interfaces" "lan" "speed" ] cabled;
+      expect = [ ];
+      derived = inv: {
+        "nas.eno1 expectedSpeed" = [
+          inv.hosts.nas.interfaces.eno1.expectedSpeed
+          null
+        ];
+      };
+    }
+    {
+      name = "peer without a peer back";
+      data = del [ "hosts" "nas" "interfaces" "eno1" "peer" ] cabled;
+      expect = [
+        "hosts.router.interfaces.lan.peer: hosts.nas.interfaces.eno1 has no peer back"
+      ];
+    }
+    {
+      name = "peer that points elsewhere";
+      data = set [ "hosts" "nas" "interfaces" "eno1" "peer" ] {
+        host = "app";
+        interface = "ens18";
+      } cabled;
+      expect = [
+        "hosts.nas.interfaces.eno1.peer: hosts.app.interfaces.ens18 has no peer back"
+        "hosts.router.interfaces.lan.peer: hosts.nas.interfaces.eno1.peer points at hosts.app.interfaces.ens18, not back here"
+      ];
+    }
+    {
+      name = "peer on an interface that does not exist";
+      data = set [ "hosts" "router" "interfaces" "lan" "peer" "interface" ] "eth9" cabled;
+      expect = [
+        "hosts.nas.interfaces.eno1.peer: hosts.router.interfaces.lan.peer points at hosts.nas.interfaces.eth9, not back here"
+        "hosts.router.interfaces.lan.peer: nas has no interface eth9"
+      ];
+    }
+    {
+      name = "an interface as its own peer";
+      data = set [ "hosts" "router" "interfaces" "lan" "peer" ] {
+        host = "router";
+        interface = "lan";
+      } (del [ "hosts" "nas" "interfaces" "eno1" "peer" ] cabled);
+      expect = [ "hosts.router.interfaces.lan.peer: an interface is not its own peer" ];
+    }
+    {
+      name = "peer on a Wi-Fi interface";
+      data = set [ "hosts" "laptop" "interfaces" "wlan0" "peer" ] {
+        host = "nas";
+        interface = "eno1";
+      } cabled;
+      expect = [
+        "hosts.laptop.interfaces.wlan0.peer: only with medium ethernet"
+        "hosts.laptop.interfaces.wlan0.peer: hosts.nas.interfaces.eno1.peer points at hosts.router.interfaces.lan, not back here"
+      ];
     }
     {
       name = "module kind against its standard";

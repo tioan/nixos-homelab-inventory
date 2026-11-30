@@ -83,7 +83,14 @@
       "managed": false,
       "criticality": "core",
       "interfaces": {
-        "lan": { "network": "lan", "ipv4": { "mode": "static", "address": "192.0.2.1" } }
+        "lan": {
+          "medium": "ethernet",
+          "speed": 1000,
+          "connector": "rj45",
+          "peer": { "host": "nas", "interface": "eno1" },
+          "network": "lan",
+          "ipv4": { "mode": "static", "address": "192.0.2.1" }
+        }
       }
     },
     "nas": {
@@ -105,6 +112,7 @@
           "speed": 10000,
           "connector": "sfp-plus",
           "module": { "kind": "mm", "standard": "10gbase-sr" },
+          "peer": { "host": "router", "interface": "lan" },
           "linkLocal": "eui64",
           "network": "lan",
           "ipv4": { "mode": "reserved", "address": "192.0.2.10" }
