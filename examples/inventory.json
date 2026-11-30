@@ -1,0 +1,221 @@
+{
+  "owners": {
+    "lab": { "name": "Example lab", "contact": "admin@example.org" },
+    "club": { "name": "Example hackerspace", "note": "Root on their hypervisor is root on our VM there." }
+  },
+  "providers": {
+    "isp": { "name": "Example ISP", "url": "https://isp.example" },
+    "hoster": { "name": "Example Hosting", "url": "https://hosting.example", "contact": "support@hosting.example" },
+    "club": { "name": "Example hackerspace" },
+    "mailco": { "name": "Example Mail" }
+  },
+  "contracts": {
+    "fiber": {
+      "provider": "isp",
+      "product": "Fiber 600",
+      "cost": { "amount": 4995, "currency": "EUR", "period": "month" },
+      "since": "2024-05-01",
+      "notice": "1 month"
+    },
+    "vps": {
+      "provider": "hoster",
+      "product": "VPS M",
+      "cost": { "amount": 12000, "currency": "EUR", "period": "year", "dueMonth": 3 },
+      "since": "2025-03-01",
+      "renews": "2027-03-01"
+    },
+    "vps-ipv4": {
+      "provider": "hoster",
+      "product": "Additional IPv4",
+      "cost": { "amount": 150, "currency": "EUR", "period": "month" }
+    },
+    "mail": {
+      "provider": "mailco",
+      "cost": { "amount": 3000, "currency": "USD", "period": "year", "dueMonth": 11 }
+    }
+  },
+  "uplinks": {
+    "home-fiber": {
+      "provider": "isp",
+      "contracts": ["fiber"],
+      "asn": 64496,
+      "medium": "fiber",
+      "bandwidth": { "down": 600, "up": 300 },
+      "ipv4": "public",
+      "ipv4Static": false,
+      "ipv6": true,
+      "ipv6PrefixLength": 56,
+      "ipv6Static": false
+    },
+    "home-lte": { "medium": "lte", "ipv4": "cgnat", "note": "Backup line, USB stick on the router." },
+    "club-line": { "medium": "cable", "ipv4": "public", "ipv4Static": true, "ipv6": true },
+    "dc": { "provider": "hoster", "asn": 64497, "medium": "datacenter", "ipv4": "public", "ipv4Static": true, "ipv6": true }
+  },
+  "sites": {
+    "home": { "city": "Exampletown", "kind": "residential", "uplinks": ["home-fiber", "home-lte"], "ipv6Ula": "fd12:3456:789a::/48" },
+    "club": { "city": "Exampletown", "kind": "hackerspace", "provider": "club", "uplinks": ["club-line"] },
+    "dc": { "city": "Exampleburg", "kind": "datacenter", "provider": "hoster", "uplinks": ["dc"] }
+  },
+  "networks": {
+    "lan": {
+      "name": "Home LAN",
+      "site": "home",
+      "ipv4": "192.0.2.0/24",
+      "vlan": 192,
+      "ipv6": "2001:db8:1::/64",
+      "ipv6SubnetId": 192,
+      "dhcpServer": "router",
+      "dhcpPool": { "start": "192.0.2.100", "end": "192.0.2.199" }
+    },
+    "club-v10": { "name": "Hackerspace LAN", "site": "club", "vlan": 10, "ipv4": "198.51.100.0/24" }
+  },
+  "overlays": {
+    "mesh": { "name": "Mesh", "software": "NetBird", "ipv4": "100.64.0.0/22", "ipv6": "fd12:3456:789a:1::/64" }
+  },
+  "hosts": {
+    "router": {
+      "kind": "router",
+      "osFamily": "openwrt",
+      "vendor": "Example Networks",
+      "model": "R1",
+      "site": "home",
+      "owner": "lab",
+      "managed": false,
+      "criticality": "core",
+      "interfaces": {
+        "lan": { "network": "lan", "ipv4": { "mode": "static", "address": "192.0.2.1" } }
+      }
+    },
+    "nas": {
+      "kind": "nas",
+      "vendor": "Example Corp",
+      "model": "NAS 4",
+      "productId": "EX-1000",
+      "serial": "NAS0001",
+      "site": "home",
+      "owner": "lab",
+      "managed": true,
+      "unlock": { "methods": ["tpm"], "fallback": "console" },
+      "sshHostKeys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINasNasNasNasNasNasNasNasNasNasNasNasNas"],
+      "interfaces": {
+        "eno1": {
+          "mac": "52:54:00:12:34:56",
+          "macLocal": true,
+          "medium": "ethernet",
+          "speed": 10000,
+          "connector": "sfp-plus",
+          "module": { "kind": "mm", "standard": "10gbase-sr" },
+          "linkLocal": "eui64",
+          "network": "lan",
+          "ipv4": { "mode": "reserved", "address": "192.0.2.10" }
+        }
+      }
+    },
+    "kvm": {
+      "kind": "kvm",
+      "osFamily": "vendor",
+      "inside": "nas",
+      "power": "nas",
+      "manages": ["nas"],
+      "owner": "lab",
+      "managed": false,
+      "criticality": "lab"
+    },
+    "laptop": {
+      "kind": "laptop",
+      "vendor": "Example Corp",
+      "model": "Book 14",
+      "site": "home",
+      "owner": "lab",
+      "managed": true,
+      "criticality": "lab",
+      "availability": "intermittent",
+      "unlock": { "methods": [], "fallback": "console" },
+      "interfaces": {
+        "wlan0": { "mac": "aa:bb:cc:dd:ee:02", "macLocal": true, "medium": "wifi", "wifiStandard": "wifi6", "linkLocal": "stable-privacy", "network": "lan", "ipv4": { "mode": "dhcp" } }
+      }
+    },
+    "pve": {
+      "kind": "hypervisor",
+      "osFamily": "proxmox",
+      "site": "club",
+      "owner": "club",
+      "managed": false,
+      "interfaces": {
+        "vmbr0": { "network": "club-v10", "ipv4": { "mode": "static", "address": "198.51.100.2" } }
+      }
+    },
+    "club-vm": {
+      "kind": "vm",
+      "model": "Proxmox VM",
+      "runsOn": "pve",
+      "owner": "lab",
+      "managed": true,
+      "unlock": { "methods": ["nbde"], "tang": ["nas"], "fallback": "remote-ssh" },
+      "interfaces": {
+        "ens18": { "mac": "bc:24:11:aa:bb:cc", "medium": "ethernet", "network": "club-v10", "ipv4": { "mode": "dhcp" } }
+      }
+    },
+    "vps": {
+      "kind": "vm",
+      "model": "VPS M",
+      "site": "dc",
+      "owner": "lab",
+      "managed": true,
+      "criticality": "core",
+      "contracts": ["vps", "vps-ipv4"],
+      "sshHostKeys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIVpsVpsVpsVpsVpsVpsVpsVpsVpsVpsVpsVpsVps"]
+    }
+  },
+  "services": {
+    "login": {
+      "name": "Login",
+      "software": "Example IdP",
+      "hosts": ["vps"],
+      "package": "services.example-idp.package",
+      "criticality": "core",
+      "endpoints": [{ "fqdn": "auth.example.org", "exposure": "public" }],
+      "uses": ["mail"],
+      "data": "stateful",
+      "backup": [{ "method": "restic", "to": "storage", "note": "Bucket vps-backups." }]
+    },
+    "proxy": {
+      "name": "Reverse proxy",
+      "hosts": ["vps"],
+      "criticality": "core",
+      "endpoints": [{ "fqdn": "proxy.example.org", "exposure": "public" }],
+      "data": "stateless"
+    },
+    "storage": {
+      "name": "S3 storage",
+      "software": "Example S3",
+      "hosts": ["nas"],
+      "endpoints": [
+        { "fqdn": "s3.example.org", "exposure": "lan", "port": 3900 },
+        { "fqdn": "s3-console.example.org", "exposure": "proxy", "via": "proxy" }
+      ],
+      "data": "stateful",
+      "backup": [{ "method": "btrbk", "note": "Hourly snapshots on the same disk." }]
+    },
+    "docs": {
+      "name": "Documents",
+      "hosts": ["club-vm"],
+      "dependsOn": ["login"],
+      "endpoints": [{ "fqdn": "docs.example.org", "exposure": "proxy", "via": "proxy" }],
+      "data": "stateful",
+      "backup": [{ "method": "pgdump" }, { "method": "restic", "to": "storage" }]
+    },
+    "route": {
+      "name": "Route into the hackerspace",
+      "software": "Overlay routing peer",
+      "hosts": ["club-vm"],
+      "data": "stateless"
+    },
+    "mail": {
+      "name": "Mail",
+      "provider": "mailco",
+      "contracts": ["mail"],
+      "data": "stateful"
+    }
+  }
+}
