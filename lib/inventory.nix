@@ -345,7 +345,7 @@ let
       kind = required (
         field (t.enum [
           "residential"
-          "hackerspace"
+          "hackspace"
           "club"
           "datacenter"
         ]) "Kind of place. club: a club's premises the lab connects to."

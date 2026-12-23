@@ -34,7 +34,7 @@ TEXT = {
         "stats": ["Hosts", "vom Flake verwaltet", "Dienste selbst betrieben", "eingekauft", "Standorte", "Anbieter"],
         "kind": {"vm": "VM", "server": "Server", "laptop": "Laptop", "hypervisor": "Hypervisor", "router": "Router",
                  "kvm": "KVM", "appliance": "Gerät", "nas": "NAS", "switch": "Switch", "ups": "USV"},
-        "site_kind": {"datacenter": "Rechenzentrum", "residential": "Zuhause", "hackerspace": "Hackerspace", "office": "Büro"},
+        "site_kind": {"datacenter": "Rechenzentrum", "residential": "Zuhause", "hackspace": "Hack- / Makespace", "office": "Büro"},
         "medium": {"fiber": "Glasfaser", "cable": "Kabel", "dsl": "DSL", "datacenter": "RZ-Anbindung", "lte": "LTE", "5g": "5G"},
         "ipv4_static": "IPv4 statisch", "ipv4_dynamic": "IPv4 dynamisch", "dyn": "dyn.",
         "managed": "Flake", "owned_by": "gehört", "intermittent": "zeitweise",
@@ -62,7 +62,7 @@ TEXT = {
         "stats": ["hosts", "managed by the flake", "services run here", "bought in", "sites", "providers"],
         "kind": {"vm": "VM", "server": "server", "laptop": "laptop", "hypervisor": "hypervisor", "router": "router",
                  "kvm": "KVM", "appliance": "appliance", "nas": "NAS", "switch": "switch", "ups": "UPS"},
-        "site_kind": {"datacenter": "data centre", "residential": "home", "hackerspace": "hackerspace", "office": "office"},
+        "site_kind": {"datacenter": "data centre", "residential": "home", "hackspace": "hack/makespace", "office": "office"},
         "medium": {"fiber": "fibre", "cable": "cable", "dsl": "DSL", "datacenter": "DC uplink", "lte": "LTE", "5g": "5G"},
         "ipv4_static": "IPv4 static", "ipv4_dynamic": "IPv4 dynamic", "dyn": "dyn.",
         "managed": "flake", "owned_by": "owned by", "intermittent": "intermittent",
@@ -294,7 +294,7 @@ def stats():
     return '<div class="stats">' + "".join(f"<div><b>{n}</b><span>{l}</span></div>" for n, l in zip(nums, TEXT["stats"])) + "</div>"
 
 
-SITE_ORDER = {"datacenter": 0, "hackerspace": 1, "office": 2, "residential": 3}
+SITE_ORDER = {"datacenter": 0, "hackspace": 1, "office": 2, "residential": 3}
 sites = sorted(inv.get("sites", {}).items(), key=lambda kv: (SITE_ORDER.get(kv[1].get("kind"), 2), kv[0]))
 # Selected at first: the service the most others depend on.
 incoming = {}

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 – 2026-12-23
+
+The site kind `hackerspace` is now called `hackspace`.
+
+- **Breaking:** `sites.<name>.kind` takes `hackspace` instead of `hackerspace`. Replace the value in your inventory; the validator rejects the old one.
+- The lab map, the docs and the example inventory say "hack/makespace".
+
 ## v0.2.0 – 2026-12-14
 
 Ethernet interfaces can name the other end of their cable.
