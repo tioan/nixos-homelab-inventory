@@ -36,7 +36,7 @@ An internet line. Several sites may share one (rarely), one site may have severa
 
 ### sites
 
-A place where devices stand: a home, a data centre, a hackerspace or a club's premises.
+A place where devices stand: a home, a data centre, a hack/makespace or a club's premises.
 
 ### hosts
 
@@ -79,7 +79,7 @@ Outside the flake the field stays out until it is known: the host is then listed
 
 ### networks
 
-A layer-2 network with its IPv4 prefix: the home LAN, a VLAN in the hackerspace. A network without any interface is allowed – it can be entered before its devices are.
+A layer-2 network with its IPv4 prefix: the home LAN, a VLAN in the hack/makespace. A network without any interface is allowed – it can be entered before its devices are.
 
 ### overlays
 
@@ -87,7 +87,7 @@ A network that is not at any site: the mesh every peer joins wherever it is (Net
 
 ### providers
 
-A company or club the lab depends on: an ISP, a hoster, a service bought from outside, the hackerspace.
+A company or club the lab depends on: an ISP, a hoster, a service bought from outside, the hack/makespace.
 
 ### contracts
 

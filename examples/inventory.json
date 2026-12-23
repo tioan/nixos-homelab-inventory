@@ -1,12 +1,12 @@
 {
   "owners": {
     "lab": { "name": "Example lab", "contact": "admin@example.org" },
-    "club": { "name": "Example hackerspace", "note": "Root on their hypervisor is root on our VM there." }
+    "club": { "name": "Example hack/makespace", "note": "Root on their hypervisor is root on our VM there." }
   },
   "providers": {
     "isp": { "name": "Example ISP", "url": "https://isp.example" },
     "hoster": { "name": "Example Hosting", "url": "https://hosting.example", "contact": "support@hosting.example" },
-    "club": { "name": "Example hackerspace" },
+    "club": { "name": "Example hack/makespace" },
     "mailco": { "name": "Example Mail" }
   },
   "contracts": {
@@ -53,7 +53,7 @@
   },
   "sites": {
     "home": { "city": "Exampletown", "kind": "residential", "uplinks": ["home-fiber", "home-lte"], "ipv6Ula": "fd12:3456:789a::/48" },
-    "club": { "city": "Exampletown", "kind": "hackerspace", "provider": "club", "uplinks": ["club-line"] },
+    "club": { "city": "Exampletown", "kind": "hackspace", "provider": "club", "uplinks": ["club-line"] },
     "dc": { "city": "Exampleburg", "kind": "datacenter", "provider": "hoster", "uplinks": ["dc"] }
   },
   "networks": {
@@ -67,7 +67,7 @@
       "dhcpServer": "router",
       "dhcpPool": { "start": "192.0.2.100", "end": "192.0.2.199" }
     },
-    "club-v10": { "name": "Hackerspace LAN", "site": "club", "vlan": 10, "ipv4": "198.51.100.0/24" }
+    "club-v10": { "name": "Hack/makespace LAN", "site": "club", "vlan": 10, "ipv4": "198.51.100.0/24" }
   },
   "overlays": {
     "mesh": { "name": "Mesh", "software": "NetBird", "ipv4": "100.64.0.0/22", "ipv6": "fd12:3456:789a:1::/64" }
@@ -214,7 +214,7 @@
       "backup": [{ "method": "pgdump" }, { "method": "restic", "to": "storage" }]
     },
     "route": {
-      "name": "Route into the hackerspace",
+      "name": "Route into the hack/makespace",
       "software": "Overlay routing peer",
       "hosts": ["club-vm"],
       "data": "stateless"
